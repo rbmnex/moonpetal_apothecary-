@@ -5,6 +5,7 @@ import { LogBox, View } from "react-native";
 
 import { useIconFonts } from "@/src/hooks/use-icon-fonts";
 import { useAuthStore } from "@/src/stores/authStore";
+import { useGameStore } from "@/src/stores/gameStore";
 
 // Disable logbox errors
 LogBox.ignoreAllLogs(true)
@@ -13,6 +14,7 @@ SplashScreen.preventAutoHideAsync();
 
 function InitialLayout() {
   const { token, loadToken } = useAuthStore();
+  const { fetchAllAssets } = useGameStore();
   const segments = useSegments();
   const router = useRouter();
   const [isReady, setIsReady] = useState(false);
@@ -33,6 +35,11 @@ function InitialLayout() {
       router.replace('/(auth)/login');
     } else if (token && inAuthGroup) {
       router.replace('/(tabs)/garden');
+    }
+
+    // Pre-fetch all asset images when logged in
+    if (token) {
+      fetchAllAssets();
     }
   }, [token, segments, isReady]);
 

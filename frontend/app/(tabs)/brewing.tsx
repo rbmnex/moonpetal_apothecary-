@@ -12,9 +12,10 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useGameStore } from '../../src/stores/gameStore';
 import { useFocusEffect } from '@react-navigation/native';
+import { AssetImage } from '../../src/components/AssetImage';
 
 export default function BrewingScreen() {
-  const { inventory, potions, discoveredRecipes, allHerbs, fetchGameState, brewPotion } = useGameStore();
+  const { inventory, potions, discoveredRecipes, allHerbs, herbImages, potionImages, fetchGameState, brewPotion } = useGameStore();
   const [selectedIngredients, setSelectedIngredients] = useState<string[]>([]);
   const [brewing, setBrewing] = useState(false);
 
@@ -130,7 +131,13 @@ export default function BrewingScreen() {
                   ]}
                   onPress={() => toggleIngredient(item.herb_type)}
                 >
-                  <Ionicons name="leaf" size={32} color={isSelected ? '#7FE8A8' : '#9D84B7'} />
+                  <AssetImage
+                    base64={herbImages[item.herb_type]}
+                    size={56}
+                    fallbackIcon="leaf"
+                    fallbackColor={isSelected ? '#7FE8A8' : '#9D84B7'}
+                    borderRadius={28}
+                  />
                   <Text style={styles.herbName}>{herbInfo?.name || item.herb_type}</Text>
                   <Text style={styles.herbCount}>×{item.quantity}</Text>
                 </TouchableOpacity>
@@ -148,7 +155,13 @@ export default function BrewingScreen() {
           {discoveredRecipes.map((recipe) => (
             <View key={recipe.potion_type} style={styles.recipeCard}>
               <View style={styles.recipeHeader}>
-                <Ionicons name="flask" size={24} color="#9D84B7" />
+                <AssetImage
+                  base64={potionImages[recipe.potion_type]}
+                  size={44}
+                  fallbackIcon="flask"
+                  fallbackColor="#9D84B7"
+                  borderRadius={22}
+                />
                 <Text style={styles.recipeName}>{recipe.name}</Text>
               </View>
               <Text style={styles.recipeDescription}>{recipe.description}</Text>
@@ -174,7 +187,13 @@ export default function BrewingScreen() {
           <Text style={styles.sectionTitle}>Potion Inventory</Text>
           {potions.map((potion) => (
             <View key={potion.potion_type} style={styles.potionCard}>
-              <Ionicons name="flask" size={24} color="#9D84B7" />
+              <AssetImage
+                base64={potionImages[potion.potion_type]}
+                size={50}
+                fallbackIcon="flask"
+                fallbackColor="#9D84B7"
+                borderRadius={25}
+              />
               <Text style={styles.potionName}>{potion.name}</Text>
               <Text style={styles.potionCount}>×{potion.quantity}</Text>
             </View>

@@ -14,9 +14,10 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useGameStore } from '../../src/stores/gameStore';
 import { useFocusEffect } from '@react-navigation/native';
+import { AssetImage } from '../../src/components/AssetImage';
 
 export default function GardenScreen() {
-  const { user, garden, inventory, allHerbs, fetchGameState, plantHerb, harvestHerb, isLoading } = useGameStore();
+  const { user, garden, inventory, allHerbs, herbImages, fetchGameState, plantHerb, harvestHerb } = useGameStore();
   const [refreshing, setRefreshing] = useState(false);
   const [selectedPlot, setSelectedPlot] = useState<number | null>(null);
   const [showPlantModal, setShowPlantModal] = useState(false);
@@ -142,10 +143,12 @@ export default function GardenScreen() {
                 >
                   {plot.herb_type ? (
                     <View style={styles.plotContent}>
-                      <Ionicons
-                        name={plot.is_ready ? 'leaf' : 'time'}
-                        size={32}
-                        color={plot.is_ready ? '#7FE8A8' : '#9D84B7'}
+                      <AssetImage
+                        base64={herbImages[plot.herb_type]}
+                        size={64}
+                        fallbackIcon="leaf"
+                        fallbackColor={plot.is_ready ? '#7FE8A8' : '#9D84B7'}
+                        borderRadius={32}
                       />
                       <Text style={styles.plotHerbName} numberOfLines={1}>
                         {herbInfo?.name || plot.herb_type}
@@ -175,7 +178,13 @@ export default function GardenScreen() {
                 const herbInfo = getHerbInfo(item.herb_type);
                 return (
                   <View key={item.herb_type} style={styles.inventoryItem}>
-                    <Ionicons name="leaf" size={20} color="#7FE8A8" />
+                    <AssetImage
+                      base64={herbImages[item.herb_type]}
+                      size={40}
+                      fallbackIcon="leaf"
+                      fallbackColor="#7FE8A8"
+                      borderRadius={20}
+                    />
                     <Text style={styles.inventoryText}>
                       {herbInfo?.name || item.herb_type}
                     </Text>
@@ -215,7 +224,13 @@ export default function GardenScreen() {
                   onPress={() => handlePlant(item.type)}
                 >
                   <View style={styles.herbOptionLeft}>
-                    <Ionicons name="leaf" size={24} color="#7FE8A8" />
+                    <AssetImage
+                      base64={herbImages[item.type]}
+                      size={50}
+                      fallbackIcon="leaf"
+                      fallbackColor="#7FE8A8"
+                      borderRadius={25}
+                    />
                     <View style={styles.herbOptionInfo}>
                       <Text style={styles.herbOptionName}>{item.name}</Text>
                       <Text style={styles.herbOptionRarity}>{item.rarity}</Text>

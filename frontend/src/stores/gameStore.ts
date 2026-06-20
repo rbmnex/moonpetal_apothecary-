@@ -76,10 +76,14 @@ interface GameState {
   discoveredRecipes: Recipe[];
   activeRequests: VillagerRequest[];
   allHerbs: HerbInfo[];
+  herbImages: Record<string, string>;
+  potionImages: Record<string, string>;
+  villagerImages: Record<string, string>;
   isLoading: boolean;
   error: string | null;
   
   fetchGameState: () => Promise<void>;
+  fetchAllAssets: () => Promise<void>;
   plantHerb: (plotId: number, herbType: string) => Promise<void>;
   harvestHerb: (plotId: number) => Promise<void>;
   brewPotion: (ingredients: string[]) => Promise<any>;
@@ -94,6 +98,9 @@ export const useGameStore = create<GameState>((set, get) => ({
   discoveredRecipes: [],
   activeRequests: [],
   allHerbs: [],
+  herbImages: {},
+  potionImages: {},
+  villagerImages: {},
   isLoading: false,
   error: null,
 
@@ -118,6 +125,23 @@ export const useGameStore = create<GameState>((set, get) => ({
         error: error.response?.data?.detail || 'Failed to fetch game state',
         isLoading: false,
       });
+    }
+  },
+
+  fetchAllAssets: async () => {
+    try {
+      const [herbsRes, potionsRes, villagersRes] = await Promise.all([
+        gameAPI.getBulkAssets('herb'),
+        gameAPI.getBulkAssets('potion'),
+        gameAPI.getBulkAssets('villager'),
+      ]);
+      set({
+        herbImages: herbsRes.data.images || {},
+        potionImages: potionsRes.data.images || {},
+        villagerImages: villagersRes.data.images || {},
+      });
+    } catch (error: any) {
+      console.log('Failed to fetch assets:', error.message);
     }
   },
 

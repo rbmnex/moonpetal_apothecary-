@@ -11,9 +11,10 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useGameStore } from '../../src/stores/gameStore';
 import { useFocusEffect } from '@react-navigation/native';
+import { AssetImage } from '../../src/components/AssetImage';
 
 export default function VillagersScreen() {
-  const { activeRequests, potions, fetchGameState, fulfillRequest } = useGameStore();
+  const { activeRequests, potions, villagerImages, fetchGameState, fulfillRequest } = useGameStore();
 
   useFocusEffect(
     React.useCallback(() => {
@@ -62,7 +63,13 @@ export default function VillagersScreen() {
               <View key={request.villager_id} style={styles.requestCard}>
                 <View style={styles.requestHeader}>
                   <View style={styles.villagerInfo}>
-                    <Ionicons name="person-circle" size={48} color="#9D84B7" />
+                    <AssetImage
+                      base64={villagerImages[request.villager_id]}
+                      size={72}
+                      fallbackIcon="person-circle"
+                      fallbackColor="#9D84B7"
+                      borderRadius={36}
+                    />
                     <View style={styles.villagerText}>
                       <Text style={styles.villagerName}>{request.villager_name}</Text>
                       <Text style={styles.ailment}>{request.ailment}</Text>

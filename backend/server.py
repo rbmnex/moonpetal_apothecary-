@@ -17,6 +17,7 @@ from models import (
 )
 from auth import get_password_hash, verify_password, create_access_token, get_current_user
 from game_data import HERBS_DATA, POTION_RECIPES, VILLAGERS_DATA
+from image_service import generate_image, get_herb_prompt, get_potion_prompt, get_villager_prompt
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -472,11 +473,111 @@ async def fulfill_request(request: FulfillRequestRequest, user_id: str = Depends
 
 @api_router.get("/herbs")
 async def get_all_herbs():
-    return {"herbs": [h.dict() for h in HERBS_DATA]}
+    # Enrich with cached images
+    herbs_list = []
+    for h in HERBS_DATA:
+        herb_dict = h.dict()
+        asset = await db.assets.find_one({"asset_type": "herb", "asset_id": h.id})
+        if asset:
+            herb_dict["image_base64"] = asset.get("image_base64")
+        herbs_list.append(herb_dict)
+    return {"herbs": herbs_list}
 
 @api_router.get("/recipes")
 async def get_all_recipes():
     return {"recipes": [r.dict() for r in POTION_RECIPES]}
+
+
+# ============= ASSET / IMAGE GENERATION ROUTES =============
+
+@api_router.get("/assets/list/all")
+async def list_all_assets():
+    """List all cached assets (without image data) for debugging."""
+    assets = await db.assets.find({}, {"_id": 0, "image_base64": 0}).to_list(200)
+    return {"assets": assets, "count": len(assets)}
+
+
+@api_router.get("/assets/bulk/{asset_type}")
+async def get_bulk_assets(asset_type: str):
+    """Get all images for an asset type as a dict {asset_id: base64}."""
+    assets = await db.assets.find({"asset_type": asset_type}, {"_id": 0}).to_list(200)
+    return {
+        "asset_type": asset_type,
+        "images": {a["asset_id"]: a.get("image_base64") for a in assets}
+    }
+
+
+@api_router.post("/assets/generate")
+async def generate_asset(payload: dict):
+    """Generate a single asset image and cache it. Body: {asset_type, asset_id}"""
+    asset_type = payload.get("asset_type")
+    asset_id = payload.get("asset_id")
+    force = payload.get("force", False)
+    
+    if not asset_type or not asset_id:
+        raise HTTPException(status_code=400, detail="asset_type and asset_id required")
+    
+    # Check cache first (unless force)
+    if not force:
+        existing = await db.assets.find_one({"asset_type": asset_type, "asset_id": asset_id})
+        if existing and existing.get("image_base64"):
+            return {"cached": True, "image_base64": existing["image_base64"]}
+    
+    # Build prompt based on type
+    prompt = None
+    if asset_type == "herb":
+        herb = next((h for h in HERBS_DATA if h.id == asset_id), None)
+        if not herb:
+            raise HTTPException(status_code=404, detail="Herb not found")
+        prompt = get_herb_prompt(herb.name, herb.description)
+    elif asset_type == "potion":
+        potion = next((p for p in POTION_RECIPES if p.potion_type == asset_id), None)
+        if not potion:
+            raise HTTPException(status_code=404, detail="Potion not found")
+        prompt = get_potion_prompt(potion.name, potion.description)
+    elif asset_type == "villager":
+        villager = next((v for v in VILLAGERS_DATA if v["id"] == asset_id), None)
+        if not villager:
+            raise HTTPException(status_code=404, detail="Villager not found")
+        # Use the name's role part (after "the")
+        role = villager["name"].split("the")[-1].strip() if "the" in villager["name"] else "townsperson"
+        prompt = get_villager_prompt(villager["name"], role)
+    else:
+        raise HTTPException(status_code=400, detail="Invalid asset_type")
+    
+    # Generate
+    session_id = f"asset_{asset_type}_{asset_id}"
+    image_base64 = await generate_image(prompt, session_id)
+    
+    if not image_base64:
+        raise HTTPException(status_code=500, detail="Image generation failed")
+    
+    # Cache
+    await db.assets.update_one(
+        {"asset_type": asset_type, "asset_id": asset_id},
+        {"$set": {"image_base64": image_base64, "asset_type": asset_type, "asset_id": asset_id}},
+        upsert=True
+    )
+    
+    return {"cached": False, "image_base64": image_base64}
+
+
+@api_router.get("/assets/list/all")
+async def list_all_assets():
+    """List all cached assets (without image data) for debugging."""
+    assets = await db.assets.find({}, {"_id": 0, "image_base64": 0}).to_list(200)
+    return {"assets": assets, "count": len(assets)}
+
+
+@api_router.get("/assets/bulk/{asset_type}")
+async def get_bulk_assets(asset_type: str):
+    """Get all images for an asset type as a dict {asset_id: base64}."""
+    assets = await db.assets.find({"asset_type": asset_type}, {"_id": 0}).to_list(200)
+    return {
+        "asset_type": asset_type,
+        "images": {a["asset_id"]: a.get("image_base64") for a in assets}
+    }
+
 
 # Include the router in the main app
 app.include_router(api_router)

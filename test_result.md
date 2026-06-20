@@ -12,6 +12,18 @@
 user_problem_statement: "Build a cozy fantasy mobile game called Moonpetal Apothecary with herb growing, potion brewing, villager requests, and atmosphere systems."
 
 backend:
+  - task: "Gemini Nano Banana Image Generation"
+    implemented: true
+    working: true
+    file: "/app/backend/image_service.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "main"
+          comment: "Pre-generated 24 dreamy illustrated images (6 herbs + 10 potions + 8 villagers) via Gemini Nano Banana. Cached in MongoDB assets collection. Bulk endpoint /api/assets/bulk/{type} delivers them to frontend. AssetImage component displays with graceful Ionicons fallbacks."
+
   - task: "JWT Authentication (Register/Login)"
     implemented: true
     working: true

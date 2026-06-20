@@ -39,4 +39,6 @@ export const gameAPI = {
     api.post('/villagers/fulfill', { villager_id, potion_type }),
   getHerbs: () => api.get('/herbs'),
   getRecipes: () => api.get('/recipes'),
+  getBulkAssets: (asset_type: 'herb' | 'potion' | 'villager') =>
+    api.get(`/assets/bulk/${asset_type}`),
 };

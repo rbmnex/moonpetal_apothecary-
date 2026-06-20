@@ -34,8 +34,11 @@ export default function VillagersScreen() {
   };
 
   const getPotionName = (potionType: string) => {
-    const potion = potions.find(p => p.potion_type === potionType);
-    return potion ? potion.name : potionType;
+    // Convert snake_case to Title Case
+    return potionType
+      .split('_')
+      .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+      .join(' ');
   };
 
   const hasPotion = (potionType: string) => {

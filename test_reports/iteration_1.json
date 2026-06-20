@@ -1,0 +1,57 @@
+{
+  "summary": "Backend testing for Moonpetal Apothecary MVP complete. All 22 pytest tests passed (100%). Verified auth (register/login/duplicate/invalid creds/missing-token), game state initialization (coins=100, reputation=0, 6 garden plots, starter inventory of 3 moonmint + 2 glowleaf, generated villager request, 6 herbs returned), garden plant/harvest (inventory deduction, plot-occupied/empty/not-ready rejections, time-gated harvest after forcing ready_at), brewing (moonmint+glowleaf -> Calm Elixir, newly_discovered flag, invalid recipe still consumes ingredients, wrong ingredient count rejected, missing inventory rejected), villager fulfillment (wrong potion 400, unknown request 404, correct potion awards coins+reputation and generates new request), and info endpoints (/api/herbs returns 6, /api/recipes returns 10). Backend services healthy via the public EXPO_PUBLIC_BACKEND_URL.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {
+        "endpoint": "/api/game/state",
+        "issue": "Missing-token request returns HTTP 403 (FastAPI HTTPBearer default) instead of 401. Acceptable but inconsistent with the invalid-token path which raises 401. Consider HTTPBearer(auto_error=False) or normalize to 401 for consistency."
+      },
+      {
+        "endpoint": "auth (passlib)",
+        "issue": "passlib logs a WARNING on startup: 'AttributeError: module bcrypt has no attribute __about__'. Behavior is correct (bcrypt still works) but creates noisy logs. Pin passlib>=1.7.5 or bcrypt<4 to silence."
+      },
+      {
+        "endpoint": "/api/game/state",
+        "issue": "If a logged-in user's user_doc has no last_weather_change (older record), the comparison `now - last_change` works on first call due to default value, but the field is written back as a Python datetime via `$set` of the entire doc which also re-writes _id; benign but should use $set on specific fields only."
+      }
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [],
+    "react_native_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_moonpetal_backend.py",
+    "/app/backend/tests/conftest.py",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "action_items": [
+    "(Optional) Normalize unauthenticated responses to 401 by using HTTPBearer(auto_error=False) and raising a custom 401, or document 403 as expected.",
+    "(Optional) Pin passlib/bcrypt versions to remove the noisy bcrypt __about__ warning on startup.",
+    "(Code review) server.py is ~495 lines; still under the 700-line threshold but consider splitting into routers (auth, garden, brew, villagers, info) before adding more features.",
+    "(Code review) game/state mutates the full user_doc and `$set`s it back. Prefer `$set` of only changed fields (current_weather, current_moon, last_weather_change) to avoid accidentally persisting Pydantic-side defaults.",
+    "(Code review) Brew flow does multiple find/update round-trips per ingredient; works for MVP but consider an aggregation or batched update for performance."
+  ],
+  "critical_code_review_comments": [
+    "Auth: SECRET_KEY has a hardcoded default fallback in auth.py. backend/.env does override it, so behavior is fine, but the default should be removed so missing config fails fast (per CRITICAL RULES).",
+    "MongoDB ObjectId: server.py never returns the raw mongo doc to the client; responses go through Pydantic models, so _id leakage is avoided. Good.",
+    "Input validation: all endpoints use Pydantic models. Good.",
+    "Environment variables: backend reads MONGO_URL/DB_NAME from env (no defaults). Good. Frontend uses EXPO_PUBLIC_BACKEND_URL (note: not EXPO_BACKEND_URL — verified Expo's required prefix for client-exposed vars).",
+    "HTTP status codes: 400/401/404 used appropriately across endpoints with meaningful detail messages.",
+    "Garden plant endpoint: when the plot loop hits an existing occupied plot, it raises 400 immediately — correct. But if plot_id is invalid, the loop completes without raising and returns 'Invalid plot ID' 400. Good.",
+    "Brewing invalid combo: still consumes ingredients (intended per spec). Confirmed via test."
+  ],
+  "updated_files": [
+    "/app/backend/tests/conftest.py (new)",
+    "/app/backend/tests/test_moonpetal_backend.py (new)"
+  ],
+  "success_rate": {"backend": "100% (22/22)", "frontend": "N/A (not tested per request)"},
+  "seed_data_creation": "Each test class registers fresh TEST_<uuid>@moonpetal.com users via /api/auth/register. The session fixture cleans up all TEST_ users (and their gardens/inventory/potions/recipes/villager_requests) from MongoDB on teardown. Two tests directly insert seed data into Mongo: (1) force a planted plot's ready_at into the past to test harvest, (2) inject ember_blossom + force a specific Clara villager request for deterministic fulfill test.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Backend public URL is at frontend/.env EXPO_PUBLIC_BACKEND_URL (note the PUBLIC prefix — Expo requires it for client-side exposure). Backend /api routes all prefixed correctly. Test file at /app/backend/tests/test_moonpetal_backend.py is the regression suite — re-run with `pytest /app/backend/tests/ -v --junitxml=/app/test_reports/pytest/pytest_results.xml`. New users get 3 moonmint + 2 glowleaf, so moonmint+glowleaf -> Calm Elixir is the easy happy-path brew. For deterministic villager tests, replace the auto-generated request via mongo (db.villager_requests). All test users are prefixed TEST_ and auto-cleaned on session end.",
+  "rca_of_issue": "No bugs found. All endpoints behaved as specified."
+}
